@@ -1,13 +1,7 @@
 CatBreak 安装说明
 ==================
 
-1. 将 CatBreak.app 拖拽到 Applications 文件夹
-
-2. 如果打开时提示"已损坏，无法打开"，请打开终端（Terminal），执行以下命令：
-
-   xattr -cr /Applications/CatBreak.app
-
-   然后再次双击打开即可。
-
-   说明：这不是软件真的损坏，而是 macOS 对未签名应用的安全保护机制。
-   上述命令会清除系统的隔离标记，之后就能正常使用了。
+1. 从 https://github.com/bbly-oneday/CatBreak/releases/latest 下载安装包，核对发布页的 SHA-256。
+2. 更新前先退出旧版。将 CatBreak.app 拖入 Applications（应用程序）文件夹，再从那里打开。
+3. 本版使用本地签名，未经 Apple 公证。若系统提示无法验证开发者，请先确认来源，参阅 https://support.apple.com/zh-cn/102445 。
+   若提示应用已损坏或将损坏电脑，请停止安装，不要绕过警告。

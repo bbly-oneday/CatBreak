@@ -1,68 +1,105 @@
-/* CatBreak 本地化资源 — 简体中文（基准语言） */
-
-// 应用信息
-"app.name" = "CatBreak";
-"app.tagline" = "健康休息提醒";
-
-// 状态徽章
-"status.idle" = "待机";
-"status.monitoring" = "监控中";
-"status.away" = "已离开";
-"status.warning" = "即将休息";
-"status.breaking" = "休息中";
-
-// 计时区域
-"timer.usage_time" = "本次使用时长";
-"timer.remaining" = "剩余";
-"timer.progress" = "%d%%";
-
-// 设置区域
-"settings.title" = "使用时长限额";
-"settings.break_duration" = "休息时长";
-"settings.sensitive_app" = "暂停休息事件监测";
-"settings.sensitive_app_hint" = "会议/通话时自动推迟";
-"settings.normal" = "正常";
-"settings.defer_break" = "推迟休息";
-"settings.disabled" = "已禁用";
-"settings.auto_hide_delay" = "自动隐藏延迟时间";
-"settings.auto_hide_delay_hint" = "窗口弹出后自动隐藏";
-"settings.language" = "语言";
-"settings.language.system" = "跟随系统";
-"settings.language.zh" = "简体中文";
-"settings.language.en" = "English";
-
-// 底部按钮
-"action.settings" = "设置";
-"action.mute" = "休息时静音";
-"action.autostart" = "开机自启动";
-"action.quit" = "退出";
-"action.back" = "返回";
-"action.about" = "关于";
-
-// 关于信息
-"about.title" = "CatBreak";
-"about.version" = "版本";
-"about.description" = "健康休息提醒工具";
-"about.features" = "定时提醒休息，保护用眼健康";
-"about.github" = "访问 GitHub";
-
-// 休息遮罩
-"break.title" = "该休息啦";
-"break.ending_soon" = "马上结束";
-"break.countdown" = "休息倒计时";
-"break.nth_time" = "第 %d 次休息";
-"break.hint" = "喝杯水  ·  站起来  ·  看远方  ·  想想未来";
-"break.ending_hint" = "休息时间即将结束，准备继续工作";
-"break.default_quote" = "放下键盘，起来活动一下吧！";
-
-// 预警通知
-"warning.title" = "CatBreak 预警";
-"warning.body" = "还有 %d 分钟即将开始休息，请保存工作！";
-
-// 菜单项
 "menu.settings" = "设置…";
 "menu.about" = "关于 CatBreak";
+"about.version" = "版本 %@";
+"about.development" = "开发版";
+"about.description" = "CatBreak 在菜单栏里陪你工作，到点全屏提醒你休息。遇到喜欢的名言，点一下爱心就能收藏。";
+"about.privacy" = "设置和收藏只保存在这台 Mac 上。";
+"about.github" = "GitHub 主页";
+"about.feedback" = "反馈问题";
 "menu.quit" = "退出 CatBreak";
-
-// 辅助功能
-"accessibility.mute_unsupported" = "App Store 版受沙盒限制，不支持系统级静音。如需此功能请使用 DMG 版。";
+"action.back" = "返回";
+"action.settings" = "设置";
+"app.tagline" = "健康休息提醒";
+"badge.running" = "计时中";
+"badge.protected" = "保护中";
+"badge.paused" = "已暂停";
+"badge.warning" = "即将休息";
+"badge.idle" = "待开始";
+"status.worked" = "已用 %@";
+"status.nextBreak" = "本轮休息 %@";
+"protection.ready" = "通话时自动延后";
+"protection.off" = "通话保护已关闭";
+"protection.active" = "演示保护";
+"protection.both" = "演示及通话保护";
+"protection.remaining" = "剩余 %@";
+"settings.custom" = "自定义";
+"settings.preset" = "快捷计划";
+"settings.edit" = "在首页调整时长";
+"settings.unit" = "工作 / 休息（分钟）";
+"status.resumeSoon" = "距离继续休息";
+"status.shield" = "保护结束后再提醒";
+"action.favorites" = "收藏";
+"favorites.empty" = "还没有收藏的名言";
+"favorites.hint" = "休息或预览时，点名言下方的心形按钮，就能在这里回看。";
+"quote.save" = "收藏";
+"quote.saved" = "已收藏";
+"quote.remove" = "取消收藏";
+"quote.keep" = "保留";
+"quote.scroll" = "滚动阅读";
+"action.start" = "开始计时";
+"action.preview" = "预览 10 秒";
+"action.take" = "现在休息";
+"action.resume" = "继续休息";
+"action.delay" = "这次晚 2 分钟";
+"action.protect" = "演示保护 30 分钟";
+"action.endProtection" = "结束演示保护";
+"action.notifications" = "开启提前提醒";
+"action.system" = "打开通知设置";
+"action.close" = "关闭";
+"action.ok" = "好";
+"intro.title" = "到点，和猫一起歇一会儿";
+"intro.detail" = "休息时会盖住所有显示器，到点自动收起。可以先预览，按 Esc 退出预览。";
+"intro.notification" = "允许通知后，我会提前提醒你保存工作。";
+"status.idle" = "等待开始";
+"status.idleHint" = "下次操作时开始新一轮";
+"status.work" = "距离下次休息";
+"status.soon" = "即将全屏休息";
+"status.grace" = "请先保存工作";
+"status.deferred" = "休息已延后";
+"status.paused" = "未检测到操作，计时暂停";
+"status.mic" = "麦克风使用中，到点会延后";
+"status.micWait" = "麦克风使用中";
+"status.protect" = "演示保护还剩 %@";
+"status.active" = "已工作 %@，将休息 %@";
+"status.plan" = "每工作 %@，休息 %@";
+"status.interrupted" = "还需休息 %@";
+"status.next" = "新计划从下一轮生效";
+"status.breaking" = "休息中";
+"status.remaining" = "还有 %@ 休息";
+"settings.plan" = "休息计划";
+"settings.work" = "工作时长";
+"settings.break" = "休息时长";
+"settings.next" = "时长调整从下一轮开始生效。";
+"settings.mic" = "麦克风使用时延后休息";
+"settings.micDetail" = "仅检查设备状态，不读取通话内容。";
+"settings.snooze" = "每轮允许延后 2 分钟一次";
+"settings.mute" = "休息时将系统声音静音";
+"settings.content" = "休息内容";
+"settings.quotes" = "随机名言";
+"settings.guide" = "休息引导";
+"settings.quiet" = "纯净模式";
+"settings.login" = "登录时启动";
+"settings.language" = "语言";
+"settings.notifications" = "提前提醒";
+"settings.enabled" = "通知已开启";
+"settings.denied" = "通知未开启，仍会全屏休息";
+"settings.failed" = "设置失败";
+"warning.title" = "准备休息";
+"warning.body" = "%@后将全屏休息%@，请先保存工作。";
+"break.short.0" = "看看窗外吧。";
+"break.short.1" = "先把视线移到远处吧。";
+"break.short.2" = "和我一起眨眨眼。";
+"break.medium.0" = "手离开键盘，放松一下。";
+"break.medium.1" = "伸个懒腰吧，我也伸一个。";
+"break.medium.2" = "让肩膀松一松。";
+"break.long.0" = "我替你守着键盘。去倒杯水吧。";
+"break.long.1" = "我在这儿等你，去走走吧。";
+"break.long.2" = "我眯一会儿，你也歇歇吧。";
+"break.until" = "%@ 自动收起";
+"break.seconds" = "%@后自动收起";
+"break.dismiss" = "结束预览 (Esc)";
+"break.preview" = "休息预览";
+"break.emergency" = "紧急返回…";
+"break.confirm" = "暂时返回工作？1 分钟后继续剩余休息。";
+"break.return" = "暂时返回";
+"break.stay" = "继续休息";

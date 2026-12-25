@@ -1,256 +1,292 @@
 import Foundation
 import Combine
-import AppKit
-import os.log
 
 enum TimerState {
-    case idle
-    case monitoring
-    case paused   // 用户离开，暂停计时
-    case warning  // 预警：即将休息
-    case breaking
+    case idle, monitoring, paused, warning, breaking
 }
 
+/// One clock for work, deferrals and breaks. A cycle snapshots the two durations
+/// on first activity; protection switches remain live throughout the cycle.
 @MainActor
-class TimerManager: ObservableObject {
-    // MARK: - 常量
-    private let microphoneCheckInterval: Int = 10  // 麦克风检测间隔（秒）
-    private let breakCheckInterval: Int = 5        // 休息期间麦克风检测间隔（秒）
-
-    @Published var state: TimerState = .idle
-    @Published var elapsedSeconds: Int = 0
-    @Published var isUserAway: Bool = false
-    @Published var isInSensitiveApp: Bool = false
-    @Published var sensitiveAppReason: String?
-    @Published var isWarning: Bool = false  // 预警状态
-
+final class TimerManager: ObservableObject {
     let settingsStore: SettingsStore
+    private let now: () -> Date
+    private let microphoneActive: () -> Bool
+    private var lastUpdate: Date
+    private var lastInput: Date
+    private var nextCheck = Date.distantPast
+    private var pendingMicRelease = false
+    private var sleepStart: Date?
+    private var warningSent = false
+    private var deadline = 0
+    private var breakEnd: Date?
+    private var hasSnoozed = false
+
+    @Published private(set) var state: TimerState = .idle
+    @Published private(set) var elapsedSeconds = 0
+    @Published private(set) var breakRemainingSeconds = 0
+    @Published private(set) var isInSensitiveApp = false
+    @Published private(set) var presentationRemaining = 0
+    @Published private(set) var inGrace = false
+    private(set) var cycleLimit: Int
+    private(set) var cycleBreak: Int
+    private(set) var presentationEnd: Date?
 
     var onBreakStarted: (() -> Void)?
     var onBreakEnded: (() -> Void)?
-    var onWarning: (() -> Void)?  // 预警回调
+    var onWarning: (() -> Void)?
+    var onWarningCleared: (() -> Void)?
 
-    private var breakTimer: Timer?
-
-    /// 休息剩余秒数（单一数据源）。
-    /// `@Published`：遮罩窗口订阅它刷新倒计时，无需额外计时器。
-    @Published var breakRemainingSeconds: Int = 0
-
-    private var breakTickCounter: Int = 0  // 休息期间检测节流计数
-
-    // 离开阈值：超过 3 分钟无操作视为离开
-    private let idleThresholdSeconds: TimeInterval = 180
-    // 离开清零阈值：超过 10 分钟无操作，使用时长清零
-    private let resetAwayThresholdSeconds: TimeInterval = 600
-
-    // 预警提前秒数（5分钟）
-    let warningAdvanceSeconds: Int = 300
-
-    private var lastInputTime: Date = Date()
-    private var wentAwayTime: Date?
-
-    init(settingsStore: SettingsStore) {
-        self.settingsStore = settingsStore
+    var canSnooze: Bool {
+        settingsStore.allowSnooze && isWarning && !hasSnoozed && !inGrace
     }
 
-    /// 检测麦克风是否正在使用
-    private func checkMicrophone() -> Bool {
-        let result = MicrophoneDetector.checkActive()
-        if result.isActive {
-            sensitiveAppReason = result.reason
+    func snooze() {
+        guard canSnooze else { return }
+        hasSnoozed = true
+        deadline += 120
+        leaveWarning()
+        warningSent = false
+    }
+
+    func takeBreak() {
+        guard state != .breaking, !isProtected, sleepStart == nil else { return }
+        recordUserActivity()
+        updateMicrophone(at: now(), force: true)
+        if isProtected { leaveWarning() } else { startBreak() }
+    }
+
+    func togglePresentation() {
+        guard state != .breaking else { return }
+        recordUserActivity()
+        if presentationEnd == nil {
+            presentationEnd = now().addingTimeInterval(1800)
+            presentationRemaining = 1800
+            leaveWarning()
         } else {
-            sensitiveAppReason = nil
+            presentationEnd = now()
+            nextCheck = .distantPast
+            tick()
         }
-        return result.isActive
+    }
+
+    func suspend() {
+        if sleepStart == nil { sleepStart = now() }
+    }
+
+    func resume() {
+        guard let start = sleepStart else { return }
+        sleepStart = nil
+        lastUpdate = now()
+        lastInput = lastUpdate
+        nextCheck = .distantPast
+        if state != .breaking && lastUpdate.timeIntervalSince(start) >= Double(breakLength) {
+            reset()
+        }
+        tick()
+    }
+
+    var isUserAway: Bool { state == .paused }
+    var isWarning: Bool { state == .warning }
+    var isProtected: Bool { isInSensitiveApp || presentationRemaining > 0 }
+    var isDeferred: Bool { isProtected && state != .idle && secondsToLimit == 0 }
+    var isInterrupted: Bool { state != .breaking && breakRemainingSeconds > 0 }
+    var breakLength: Int {
+        if state == .idle { return settingsStore.breakDurationSeconds }
+        return isInterrupted ? breakRemainingSeconds : cycleBreak
+    }
+    var secondsToLimit: Int {
+        state == .idle ? settingsStore.usageLimitSeconds : max(0, deadline - elapsedSeconds)
+    }
+    var warningAdvanceSeconds: Int { inGrace ? 60 : min(300, cycleLimit / 10) }
+
+    init(settingsStore: SettingsStore, now: @escaping () -> Date = Date.init,
+         microphoneActive: @escaping () -> Bool = { MicrophoneDetector.checkActive().isActive }) {
+        self.settingsStore = settingsStore
+        self.now = now
+        self.microphoneActive = microphoneActive
+        let date = now()
+        lastInput = date
+        lastUpdate = date
+        cycleLimit = settingsStore.usageLimitSeconds
+        cycleBreak = settingsStore.breakDurationSeconds
     }
 
     func recordUserActivity() {
-        lastInputTime = Date()
-        // 离开超过10分钟后状态变为 idle，用户回来时自动重新开始监控
+        guard sleepStart == nil, state != .breaking else { return }
+        let date = now()
+        // A queued input can arrive before the first timer tick after a stall.
+        // Settle the old interval before replacing its only idle timestamp.
+        if !isProtected && state != .idle && state != .paused &&
+            date.timeIntervalSince(lastInput) >= 60 {
+            settleIdle(at: date)
+        }
+        if !isProtected && date.timeIntervalSince(lastInput) >= 600 { reset() }
+        lastInput = date
         if state == .idle {
-            startMonitoring()
+            cycleLimit = settingsStore.usageLimitSeconds
+            cycleBreak = settingsStore.breakDurationSeconds
+            deadline = cycleLimit
+            lastUpdate = date
+            state = .monitoring
+        } else if state == .paused {
+            lastUpdate = date
+            state = .monitoring
+            if secondsToLimit == 0 && !isProtected { beginGrace() }
         }
     }
 
     func tick() {
-        guard state == .monitoring || state == .paused || state == .warning else { return }
-
-        let idleSeconds = Date().timeIntervalSince(lastInputTime)
-        let wasAway = isUserAway
-        isUserAway = idleSeconds > idleThresholdSeconds
-
-        if !wasAway && isUserAway {
-            Logger.timer.info("tick: User went away, pausing monitoring")
-            wentAwayTime = Date()
-            state = .paused
-            isWarning = false
-        } else if wasAway && !isUserAway {
-            if let awayTime = wentAwayTime, Date().timeIntervalSince(awayTime) > resetAwayThresholdSeconds {
-                Logger.timer.info("tick: User returned after extended absence, resetting elapsed time")
-                elapsedSeconds = 0
-            } else {
-                Logger.timer.info("tick: User returned, resuming monitoring")
+        let date = now()
+        guard sleepStart == nil else { return }
+        let protectedBefore = isProtected
+        updatePresentation(at: date)
+        guard state != .idle else { return }
+        if let end = breakEnd {
+            breakRemainingSeconds = max(0, Int(ceil(end.timeIntervalSince(date))))
+            if breakRemainingSeconds == 0 {
+                reset()
+                return
             }
-            wentAwayTime = nil
-            state = .monitoring
-        }
-
-        // 离开超过10分钟：提前清零并回到待机
-        if isUserAway, let awayTime = wentAwayTime, Date().timeIntervalSince(awayTime) > resetAwayThresholdSeconds {
-            Logger.timer.info("tick: User away for extended period, returning to idle")
-            elapsedSeconds = 0
-            isUserAway = false
-            wentAwayTime = nil
-            isWarning = false
-            state = .idle
+            updateMicrophone(at: date)
+            if isInSensitiveApp { interruptBreak() }
             return
         }
 
-        if state == .monitoring || state == .warning {
-            elapsedSeconds += 1
-
-            // 持续检测麦克风状态（每 microphoneCheckInterval 秒检测一次）
-            // 只有开启监测功能时才检测
-            if settingsStore.enableSensitiveAppDetection && elapsedSeconds % microphoneCheckInterval == 0 {
-                isInSensitiveApp = checkMicrophone()
-                if isInSensitiveApp {
-                    Logger.timer.debug("tick: Sensitive app detected - \(self.sensitiveAppReason ?? "unknown")")
-                }
-            } else if !settingsStore.enableSensitiveAppDetection && isInSensitiveApp {
-                // 如果关闭了监测，确保状态重置
-                isInSensitiveApp = false
-                sensitiveAppReason = nil
+        let delta = max(0, Int(date.timeIntervalSince(lastUpdate)))
+        if date < lastUpdate { lastUpdate = date }
+        let due = delta >= secondsToLimit
+        updateMicrophone(at: date, force: due && !isProtected && state != .paused)
+        if protectedBefore && !isProtected {
+            lastInput = date
+            if secondsToLimit - delta <= 60 || inGrace {
+                beginGrace()
+                return
             }
-
-            let remainingToLimit = settingsStore.usageLimitSeconds - elapsedSeconds
-
-            // 预警状态更新：根据剩余时间动态调整
-            if remainingToLimit <= warningAdvanceSeconds && remainingToLimit > 0 && !isInSensitiveApp {
-                // 进入或保持预警状态
-                if !isWarning {
-                    Logger.timer.info("tick: Warning triggered, \(self.warningAdvanceSeconds) seconds to limit")
-                    isWarning = true
-                    state = .warning
-                    onWarning?()
-                }
-            } else if isWarning {
-                // 剩余时间超过阈值，退出预警状态
-                Logger.timer.info("tick: Warning cleared, returning to monitoring")
-                isWarning = false
-                state = .monitoring
-            }
-
-            // 到达限额
-            if elapsedSeconds >= settingsStore.usageLimitSeconds {
-                if !isInSensitiveApp {
-                    startBreak()
-                } else {
-                    Logger.timer.debug("tick: Limit reached but sensitive app active, deferring break")
-                }
-                // 麦克风使用中则一直等待，直到空闲再休息
-            }
+        }
+        if isProtected && inGrace { deadline = elapsedSeconds; inGrace = false }
+        if !isProtected && settleIdle(at: date) { return }
+        if state == .paused {
+            if isProtected { state = .monitoring } else { return }
+        }
+        if delta > 0 {
+            elapsedSeconds += delta
+            lastUpdate.addTimeInterval(Double(delta))
+        }
+        if isProtected {
+            leaveWarning()
+        } else if secondsToLimit == 0 {
+            startBreak()
+        } else if secondsToLimit <= warningAdvanceSeconds {
+            warn()
+        } else {
+            leaveWarning()
         }
     }
 
-    func startMonitoring() {
-        guard state == .idle else { return }
-        Logger.timer.info("startMonitoring: Starting monitoring from idle state")
+    @discardableResult
+    private func settleIdle(at date: Date) -> Bool {
+        let idle = date.timeIntervalSince(lastInput)
+        guard idle >= 60 else { return false }
+        if idle >= 600 {
+            reset()
+            return true
+        }
+        let cutoff = min(date, lastInput.addingTimeInterval(180))
+        let work = max(0, Int(cutoff.timeIntervalSince(lastUpdate)))
+        guard idle >= 180 || work >= secondsToLimit else { return false }
+        elapsedSeconds += min(work, secondsToLimit)
+        lastUpdate = date
+        leaveWarning()
+        state = .paused
+        return true
+    }
+
+    private func updateMicrophone(at date: Date, force: Bool = false) {
+        guard settingsStore.enableSensitiveAppDetection else {
+            if isInSensitiveApp { isInSensitiveApp = false }
+            pendingMicRelease = false
+            nextCheck = .distantPast
+            return
+        }
+        guard force || date >= nextCheck else { return }
+        let busy = microphoneActive()
+        nextCheck = date.addingTimeInterval(state == .breaking ? 5 : 10)
+        if isInSensitiveApp && !busy && !pendingMicRelease {
+            pendingMicRelease = true
+            return
+        }
+        pendingMicRelease = false
+        if busy != isInSensitiveApp { isInSensitiveApp = busy }
+    }
+
+    private func warn() {
+        if !isWarning { state = .warning }
+        guard !warningSent else { return }
+        warningSent = true
+        onWarning?()
+    }
+
+    private func leaveWarning() {
+        guard isWarning else { return }
         state = .monitoring
-        elapsedSeconds = 0
-        isUserAway = false
-        isInSensitiveApp = false
-        isWarning = false
-        lastInputTime = Date()
+        onWarningCleared?()
+    }
+
+    private func beginGrace() {
+        inGrace = true
+        lastUpdate = now()
+        lastInput = lastUpdate
+        deadline = elapsedSeconds + 60
+        warningSent = false
+        warn()
     }
 
     private func startBreak() {
-        Logger.timer.info("startBreak: Starting break, elapsedSeconds=\(self.elapsedSeconds)")
-
+        leaveWarning()
+        inGrace = false
+        if breakRemainingSeconds == 0 { breakRemainingSeconds = cycleBreak }
+        breakEnd = now().addingTimeInterval(Double(breakRemainingSeconds))
+        nextCheck = now().addingTimeInterval(5)
         state = .breaking
-        isWarning = false
-        breakRemainingSeconds = settingsStore.breakDurationSeconds
-
         onBreakStarted?()
-
-        breakTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            DispatchQueue.main.async {
-                self?.breakCountdownTick()
-            }
-        }
     }
 
-    private func breakCountdownTick() {
-        guard state == .breaking else { return }
-        breakRemainingSeconds -= 1
-        breakTickCounter += 1
-        if breakRemainingSeconds <= 0 {
-            endBreak()
+    func interruptBreak() {
+        guard state == .breaking, let end = breakEnd else { return }
+        breakRemainingSeconds = max(0, Int(ceil(end.timeIntervalSince(now()))))
+        if breakRemainingSeconds == 0 {
+            reset()
             return
         }
-
-        // 休息期间每 breakCheckInterval 秒检测一次麦克风
-        if breakTickCounter % breakCheckInterval == 0 {
-            let result = MicrophoneDetector.checkActive()
-            if result.isActive {
-                sensitiveAppReason = result.reason
-                endBreak()
-            }
-        }
-    }
-
-    /// 供 BreakOverlayWindow 查询当前剩余秒数（单一数据源）
-    var currentBreakRemaining: Int {
-        return breakRemainingSeconds
-    }
-    /// `@Published` 投影，供遮罩窗口 Combine 订阅倒计时刷新
-    var breakRemainingPublisher: Published<Int>.Publisher { $breakRemainingSeconds }
-
-    private func endBreak() {
-        guard state == .breaking else { return }  // 防止重复调用
-
-        Logger.timer.info("endBreak: Break ended, returning to monitoring")
-        breakTimer?.invalidate()
-        breakTimer = nil
-
+        breakEnd = nil
+        lastUpdate = now()
+        lastInput = lastUpdate
+        deadline = elapsedSeconds
         state = .monitoring
-        elapsedSeconds = 0
-        isUserAway = false
-        isInSensitiveApp = false
-        isWarning = false
-        lastInputTime = Date()
-
         onBreakEnded?()
+        if !isProtected { beginGrace() }
+    }
+
+    private func updatePresentation(at date: Date) {
+        guard let end = presentationEnd else { return }
+        presentationRemaining = max(0, Int(ceil(end.timeIntervalSince(date))))
+        if presentationRemaining == 0 { presentationEnd = nil }
     }
 
     func reset() {
-        // 如果正在休息中，先结束休息
-        if state == .breaking {
-            breakTimer?.invalidate()
-            breakTimer = nil
-            onBreakEnded?()
-        }
-
+        let wasBreaking = state == .breaking
+        leaveWarning()
         state = .idle
+        breakEnd = nil
+        breakRemainingSeconds = 0
         elapsedSeconds = 0
-        isUserAway = false
         isInSensitiveApp = false
-        isWarning = false
-        lastInputTime = Date()
-        wentAwayTime = nil  // 确保清理
-    }
-
-    deinit {
-        breakTimer?.invalidate()
-        breakTimer = nil
-
-        // 清理回调闭包
-        onBreakStarted = nil
-        onBreakEnded = nil
-        onWarning = nil
-    }
-
-    // MARK: - 距限额剩余秒数（用于预警显示）
-    var secondsToLimit: Int {
-        return max(0, settingsStore.usageLimitSeconds - elapsedSeconds)
+        pendingMicRelease = false
+        nextCheck = .distantPast
+        warningSent = false
+        hasSnoozed = false
+        inGrace = false
+        if wasBreaking { onBreakEnded?() }
     }
 }

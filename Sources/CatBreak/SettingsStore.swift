@@ -1,7 +1,14 @@
 import Foundation
 import Combine
 
+enum BreakContentMode: String, CaseIterable {
+    case quotes, guide, quiet
+}
+
 class SettingsStore: ObservableObject {
+    @Published var allowSnooze: Bool {
+        didSet { defaults.set(allowSnooze, forKey: "allowSnooze") }
+    }
     // MARK: - 常量
     static let minUsageLimitSeconds = 60      // 最小 1 分钟
     static let maxUsageLimitSeconds = 7200    // 最大 120 分钟
@@ -15,7 +22,7 @@ class SettingsStore: ObservableObject {
     static let maxAutoHideDelaySeconds = 60
     static let defaultAutoHideDelaySeconds = 10  // 默认 10 秒
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
     private enum Keys {
         static let usageLimitSeconds = "usageLimitSeconds"
@@ -24,6 +31,8 @@ class SettingsStore: ObservableObject {
         static let muteOnBreak = "muteOnBreak"
         static let enableSensitiveAppDetection = "enableSensitiveAppDetection"
         static let autoHideDelaySeconds = "autoHideDelaySeconds"
+        static let breakContentMode = "breakContentMode"
+        static let favoriteQuotes = "favoriteQuotes"
     }
 
     // 休息时自动静音
@@ -84,22 +93,60 @@ class SettingsStore: ObservableObject {
 
     @Published var launchAtLogin: Bool {
         didSet {
+            guard oldValue != launchAtLogin else { return }
             defaults.set(launchAtLogin, forKey: Keys.launchAtLogin)
-            onLaunchAtLoginChanged?(launchAtLogin)
+            if !rollingBack { onLaunchAtLoginChanged?(launchAtLogin) }
         }
+    }
+    private var rollingBack = false
+    func restoreLaunchAtLogin(_ previous: Bool) {
+        rollingBack = true
+        launchAtLogin = previous
+        rollingBack = false
+    }
+
+    @Published var breakContentMode: BreakContentMode {
+        didSet { defaults.set(breakContentMode.rawValue, forKey: Keys.breakContentMode) }
+    }
+
+    @Published private(set) var favoriteQuotes: [String] {
+        didSet { defaults.set(favoriteQuotes, forKey: Keys.favoriteQuotes) }
+    }
+
+    func toggleFavorite(_ text: String) {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if let index = favoriteQuotes.firstIndex(of: text) {
+            favoriteQuotes.remove(at: index)
+        } else {
+            favoriteQuotes.insert(text, at: 0)
+        }
+    }
+
+    @Published var hasStarted: Bool {
+        didSet { defaults.set(hasStarted, forKey: "hasStarted") }
     }
 
     /// 外部设置的回调，用于响应开机自启动切换
     var onLaunchAtLoginChanged: ((Bool) -> Void)?
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        breakContentMode = defaults.string(forKey: Keys.breakContentMode).flatMap(BreakContentMode.init)
+            ?? (defaults.bool(forKey: "quietBreaks") ? .quiet : .quotes)
+        favoriteQuotes = defaults.stringArray(forKey: Keys.favoriteQuotes) ?? []
+        hasStarted = defaults.bool(forKey: "hasStarted")
+        allowSnooze = defaults.bool(forKey: "allowSnooze")
         // 使用时长限额：1分钟 ~ 120分钟 (7200秒)
         let savedUsage = defaults.integer(forKey: Keys.usageLimitSeconds)
-        _usageLimitSeconds = savedUsage > 0 ? savedUsage : Self.defaultUsageLimitSeconds
+        _usageLimitSeconds = savedUsage > 0
+            ? min(Self.maxUsageLimitSeconds, max(Self.minUsageLimitSeconds, savedUsage))
+            : Self.defaultUsageLimitSeconds
 
         // 休息时长：10秒 ~ 20分钟 (1200秒)
         let savedBreak = defaults.integer(forKey: Keys.breakDurationSeconds)
-        _breakDurationSeconds = savedBreak > 0 ? savedBreak : Self.defaultBreakDurationSeconds
+        _breakDurationSeconds = savedBreak > 0
+            ? min(Self.maxBreakDurationSeconds, max(Self.minBreakDurationSeconds, savedBreak))
+            : Self.defaultBreakDurationSeconds
 
         // 自动隐藏延迟时间：5秒 ~ 60秒
         let savedAutoHide = defaults.integer(forKey: Keys.autoHideDelaySeconds)

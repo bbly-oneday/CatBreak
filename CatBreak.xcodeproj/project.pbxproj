@@ -24,11 +24,9 @@
 		A8C6FFFAB332AEBA13611CD9 /* MuteCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6208D315E8A5AC57DE21D691 /* MuteCapability.swift */; };
 		AC72A7AF71DBC3B7AFFF86DA /* catbreak.jpg in Resources */ = {isa = PBXBuildFile; fileRef = C0A4D9F7D48197507CB4E05A /* catbreak.jpg */; };
 		B6E9E86F43EF988F0BA53733 /* CatOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B48E472EE768199EC15423 /* CatOverlayView.swift */; };
-		BEB8ABE64350360A75427D20 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 764B5D514987DEECF3C98F96 /* AppIcon.icns */; };
 		D20ED405B1BC37B28AE308EF /* SandboxChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 878BB801BF77BEC24AB4080A /* SandboxChecker.swift */; };
 		D7421FCB594BEBC0930E4A86 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1118F1D012EF7D7BA28C562 /* ContentView.swift */; };
 		EAFA4F2CC0015DCA28AD2CCA /* MicrophoneDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 795FBB60F7C1709E8B93E027 /* MicrophoneDetector.swift */; };
-		EB20D2912127EE9C21899690 /* 安装说明.txt in Resources */ = {isa = PBXBuildFile; fileRef = 055681DAC286773A2CB8EB54 /* 安装说明.txt */; };
 		F4C9C7D76A8D42F300B21EE7 /* LanguageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3620C6AEF6F6878F8B6489B8 /* LanguageManager.swift */; };
 		F51909BD77DF1D3D61FD3610 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BC8939B632896794C72F3C /* ActivityMonitor.swift */; };
 		F84FC1C0F9E49055B22B1DAB /* TimerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10E8F0915FFB4D37473D33C1 /* TimerManager.swift */; };
@@ -36,7 +34,6 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		055681DAC286773A2CB8EB54 /* 安装说明.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "安装说明.txt"; sourceTree = "<group>"; };
 		07D4FC93E7E6E3A4331B7E4A /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		10E8F0915FFB4D37473D33C1 /* TimerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerManager.swift; sourceTree = "<group>"; };
 		11F02B082270269BBEB37150 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -52,7 +49,6 @@
 		60AA1CE128175232B9F85D72 /* CatBreak.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CatBreak.entitlements; sourceTree = "<group>"; };
 		6208D315E8A5AC57DE21D691 /* MuteCapability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuteCapability.swift; sourceTree = "<group>"; };
 		70BC8939B632896794C72F3C /* ActivityMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityMonitor.swift; sourceTree = "<group>"; };
-		764B5D514987DEECF3C98F96 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		795FBB60F7C1709E8B93E027 /* MicrophoneDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrophoneDetector.swift; sourceTree = "<group>"; };
 		878BB801BF77BEC24AB4080A /* SandboxChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxChecker.swift; sourceTree = "<group>"; };
 		93591F7A907F79C428A441F7 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
@@ -90,8 +86,6 @@
 		7CCF15BF372FB112A582707D /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				055681DAC286773A2CB8EB54 /* 安装说明.txt */,
-				764B5D514987DEECF3C98F96 /* AppIcon.icns */,
 				47876915AD05FEB6B8821711 /* Assets.xcassets */,
 				DF761F5618C149647AE0DF18 /* catbreak-en.txt */,
 				60AA1CE128175232B9F85D72 /* CatBreak.entitlements */,
@@ -190,7 +184,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BEB8ABE64350360A75427D20 /* AppIcon.icns in Resources */,
 				2347A3B7382C921F6715D942 /* Assets.xcassets in Resources */,
 				6BAF9CFFC54F2BF49FFC0BA7 /* InfoPlist.strings in Resources */,
 				3808F31F8CCFBD8C7ED7B0A8 /* Localizable.strings in Resources */,
@@ -198,7 +191,6 @@
 				5A8D661D547AF915B60A7D16 /* catbreak-en.txt in Resources */,
 				AC72A7AF71DBC3B7AFFF86DA /* catbreak.jpg in Resources */,
 				3605022D799FEA4FF56FEFB1 /* catbreak.txt in Resources */,
-				EB20D2912127EE9C21899690 /* 安装说明.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -257,13 +249,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = Configs/CatBreak.dmg.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Configs/CatBreak.appstore.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.catbreak.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huibin.CatBreak;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = APPSTORE;
 			};
@@ -279,7 +271,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.catbreak.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huibin.CatBreak;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 			};
@@ -322,7 +314,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -336,7 +328,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 3.0.0;
+				MARKETING_VERSION = 3.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = CatBreak;
@@ -384,7 +376,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -404,7 +396,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 3.0.0;
+				MARKETING_VERSION = 3.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -453,7 +445,7 @@
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -467,7 +459,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 3.0.0;
+				MARKETING_VERSION = 3.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = CatBreak;
@@ -488,7 +480,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.catbreak.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huibin.CatBreak;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 			};

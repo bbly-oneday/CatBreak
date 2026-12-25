@@ -1,68 +1,105 @@
-/* CatBreak localization — English */
-
-// App info
-"app.name" = "CatBreak";
-"app.tagline" = "Healthy break reminder";
-
-// Status badge
-"status.idle" = "Idle";
-"status.monitoring" = "Monitoring";
-"status.away" = "Away";
-"status.warning" = "Break Soon";
-"status.breaking" = "Breaking";
-
-// Timer section
-"timer.usage_time" = "Usage Time";
-"timer.remaining" = "Remaining";
-"timer.progress" = "%d%%";
-
-// Settings section
-"settings.title" = "Usage Limit";
-"settings.break_duration" = "Break Duration";
-"settings.sensitive_app" = "Defer break during calls";
-"settings.sensitive_app_hint" = "Auto-defer during meetings";
-"settings.normal" = "Normal";
-"settings.defer_break" = "Deferred";
-"settings.disabled" = "Disabled";
-"settings.auto_hide_delay" = "Auto-hide Delay";
-"settings.auto_hide_delay_hint" = "Auto-hide window after popup";
-"settings.language" = "Language";
-"settings.language.system" = "System";
-"settings.language.zh" = "简体中文";
-"settings.language.en" = "English";
-
-// Bottom buttons
-"action.settings" = "Settings";
-"action.mute" = "Mute on Break";
-"action.autostart" = "Launch at Login";
-"action.quit" = "Quit";
-"action.back" = "Back";
-"action.about" = "About";
-
-// About info
-"about.title" = "CatBreak";
-"about.version" = "Version";
-"about.description" = "Healthy break reminder";
-"about.features" = "Timely break reminders for eye health";
-"about.github" = "Visit GitHub";
-
-// Break overlay
-"break.title" = "Time for a Break";
-"break.ending_soon" = "Ending Soon";
-"break.countdown" = "Break Countdown";
-"break.nth_time" = "Break #%d";
-"break.hint" = "Drink water · Stand up · Look away · Think ahead";
-"break.ending_hint" = "Break ending soon, prepare to continue";
-"break.default_quote" = "Step away from the keyboard and move around!";
-
-// Warning notification
-"warning.title" = "CatBreak Warning";
-"warning.body" = "Break in %d minutes. Save your work!";
-
-// Menu items
 "menu.settings" = "Settings…";
 "menu.about" = "About CatBreak";
+"about.version" = "Version %@";
+"about.development" = "Development build";
+"about.description" = "CatBreak lives in your menu bar and reminds you to take a full-screen break. Select the heart to save a quote for later.";
+"about.privacy" = "Settings and favorites stay on this Mac.";
+"about.github" = "View on GitHub";
+"about.feedback" = "Report an issue";
 "menu.quit" = "Quit CatBreak";
-
-// Accessibility
-"accessibility.mute_unsupported" = "App Store version is sandboxed and cannot control system mute. Use the DMG version for this feature.";
+"action.back" = "Back";
+"action.settings" = "Settings";
+"app.tagline" = "Healthy break reminders";
+"badge.running" = "Running";
+"badge.protected" = "Protected";
+"badge.paused" = "Paused";
+"badge.warning" = "Break soon";
+"badge.idle" = "Ready";
+"status.worked" = "%@ elapsed";
+"status.nextBreak" = "This break: %@";
+"protection.ready" = "Mic delays breaks";
+"protection.off" = "Mic protection off";
+"protection.active" = "Presenting";
+"protection.both" = "Presenting · Mic on";
+"protection.remaining" = "%@ left";
+"settings.custom" = "Custom";
+"settings.preset" = "Quick schedules";
+"settings.edit" = "Adjust times on home";
+"settings.unit" = "Work / break (min)";
+"status.resumeSoon" = "Break resumes in";
+"status.shield" = "After protection ends";
+"action.favorites" = "Favorites";
+"favorites.empty" = "No saved quotes yet";
+"favorites.hint" = "Select the heart below a quote during a break or preview to save it here.";
+"quote.save" = "Save";
+"quote.saved" = "Saved";
+"quote.remove" = "Remove from favorites";
+"quote.keep" = "Keep";
+"quote.scroll" = "Scroll to read";
+"action.start" = "Start timer";
+"action.preview" = "Preview 10 sec";
+"action.take" = "Take a break";
+"action.resume" = "Resume break";
+"action.delay" = "Add 2 min this time";
+"action.protect" = "Present for 30 min";
+"action.endProtection" = "End presentation";
+"action.notifications" = "Enable reminders";
+"action.system" = "Notification settings";
+"action.close" = "Close";
+"action.ok" = "OK";
+"intro.title" = "Take a break with CatBreak";
+"intro.detail" = "All displays are covered during breaks. The screen clears automatically. Try a preview and press Esc to leave it.";
+"intro.notification" = "Allow notifications for a heads-up before your break.";
+"status.idle" = "Ready when you are";
+"status.idleHint" = "Your next input starts a new cycle";
+"status.work" = "Next break in";
+"status.soon" = "Full-screen break in";
+"status.grace" = "Time to wrap up";
+"status.deferred" = "Break deferred";
+"status.paused" = "Timer paused due to inactivity";
+"status.mic" = "Mic in use. Breaks will wait.";
+"status.micWait" = "Microphone in use";
+"status.protect" = "Presentation ends in %@";
+"status.active" = "%@ worked, %@ break";
+"status.plan" = "Work for %@, rest for %@";
+"status.interrupted" = "%@ of break left";
+"status.next" = "New plan starts next cycle";
+"status.breaking" = "On a break";
+"status.remaining" = "Break in %@";
+"settings.plan" = "Break schedule";
+"settings.work" = "Work interval";
+"settings.break" = "Break length";
+"settings.next" = "Changes apply to the next cycle.";
+"settings.mic" = "Delay breaks while mic is in use";
+"settings.micDetail" = "Checks device status only. No audio recording.";
+"settings.snooze" = "Allow one 2-minute delay per cycle";
+"settings.mute" = "Mute system sound on breaks";
+"settings.content" = "Break content";
+"settings.quotes" = "Random quotes";
+"settings.guide" = "Break prompts";
+"settings.quiet" = "Quiet mode";
+"settings.login" = "Open at login";
+"settings.language" = "Language";
+"settings.notifications" = "Advance reminders";
+"settings.enabled" = "Notifications enabled";
+"settings.denied" = "Notifications off. Breaks still run.";
+"settings.failed" = "Couldn’t change setting";
+"warning.title" = "Time to wrap up";
+"warning.body" = "Full-screen break in %@ for %@. Save your work.";
+"break.short.0" = "Look out the window.";
+"break.short.1" = "Look into the distance.";
+"break.short.2" = "Blink with me.";
+"break.medium.0" = "Let your hands rest for a moment.";
+"break.medium.1" = "Have a stretch. I’ll join you.";
+"break.medium.2" = "Let your shoulders relax.";
+"break.long.0" = "I’ll watch the keyboard. Get some water.";
+"break.long.1" = "I’ll wait here. Take a short walk.";
+"break.long.2" = "I’m taking a catnap. Rest a while.";
+"break.until" = "Closes at %@";
+"break.seconds" = "Closes in %@";
+"break.dismiss" = "End preview (Esc)";
+"break.preview" = "Break preview";
+"break.emergency" = "Emergency return…";
+"break.confirm" = "Return to work? Your break resumes in one minute.";
+"break.return" = "Return to work";
+"break.stay" = "Keep resting";

@@ -1,52 +1,73 @@
 import AppKit
-import Combine
-import os.log
 
-class ActivityMonitor {
+@MainActor
+final class ActivityMonitor {
     private let timerManager: TimerManager
     private var pollTimer: Timer?
-    private var eventMonitor: Any?
-
-    // All event types that indicate user activity
-    private let activityEventTypes: NSEvent.EventTypeMask = [
-        .mouseMoved, .leftMouseDown, .rightMouseDown, .keyDown, .scrollWheel
-    ]
+    private var eventMonitors: [Any] = []
+    private var observers: [NSObjectProtocol] = []
+    private var suspended = Set<String>()
 
     init(timerManager: TimerManager) {
         self.timerManager = timerManager
-
-        // Subscribe to system-wide events for activity detection
-        eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: activityEventTypes) { [weak self] _ in
-            Logger.app.debug("User activity detected")
-            DispatchQueue.main.async {
-                self?.timerManager.recordUserActivity()
-            }
-        }
     }
 
     func start() {
-        Logger.app.info("ActivityMonitor started")
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            DispatchQueue.main.async {
-                self?.timerManager.tick()
-            }
+        guard pollTimer == nil else { return }
+        let events: NSEvent.EventTypeMask = [
+            .mouseMoved, .leftMouseDown, .rightMouseDown, .keyDown, .scrollWheel, .leftMouseDragged
+        ]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in
+            self?.timerManager.recordUserActivity()
+        }) { eventMonitors.append(global) }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: events, handler: { [weak self] event in
+            self?.timerManager.recordUserActivity()
+            return event
+        }) { eventMonitors.append(local) }
+
+        observe("system", NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification)
+        observe("screen", NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification)
+        observe("session", NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification)
+
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.timerManager.tick() }
         }
-        Task { @MainActor in
-            timerManager.startMonitoring()
+        RunLoop.main.add(timer, forMode: .common)
+        pollTimer = timer
+    }
+
+    private func observe(_ reason: String, _ start: Notification.Name, _ end: Notification.Name) {
+        for name in [start, end] {
+            let token = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self else { return }
+                    if name == start {
+                        self.suspended.insert(reason)
+                        self.timerManager.suspend()
+                    } else {
+                        self.suspended.remove(reason)
+                        if self.suspended.isEmpty { self.timerManager.resume() }
+                    }
+                }
+            }
+            observers.append(token)
         }
     }
 
     func stop() {
-        Logger.app.info("ActivityMonitor stopped")
         pollTimer?.invalidate()
         pollTimer = nil
-        if let monitor = eventMonitor {
-            NSEvent.removeMonitor(monitor)
-            eventMonitor = nil
-        }
+        eventMonitors.forEach { NSEvent.removeMonitor($0) }
+        eventMonitors.removeAll()
+        observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
+        observers.removeAll()
     }
 
     deinit {
-        stop()
+        pollTimer?.invalidate()
+        eventMonitors.forEach { NSEvent.removeMonitor($0) }
+        observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
     }
 }

@@ -1,154 +1,105 @@
 import SwiftUI
 
-struct TimeSlider: View {
+/// Keep edits local while dragging. Committing only on release prevents a
+/// passing value from becoming the next plan during a long drag.
+struct TimeControl: View {
     let title: String
-    @Binding var value: Int  // 内部存储为秒
-    let range: ClosedRange<Int>  // 秒为单位
-    var step: Int = 30  // 步进（秒），默认30秒
-    var isDarkMode: Bool = false
-    var accentColor: Color = .blue
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    let step: Int
+    var tint: Color = .blue
+    @State private var preview: Int?
+    @FocusState private var focused: Bool
 
-    // 根据值显示友好文字
-    private var displayValue: String {
-        let lang = LanguageManager.shared.resolvedCode
-        let isEnglish = lang == "en"
+    private var shown: Int { preview ?? value }
+    private var span: Int { range.upperBound - range.lowerBound }
 
-        if value < 60 {
-            return isEnglish ? "\(value)s" : "\(value)秒"
-        } else if value % 60 == 0 {
-            return isEnglish ? "\(value / 60) min" : "\(value / 60)分钟"
-        } else {
-            let min = value / 60
-            let sec = value % 60
-            return isEnglish ? "\(min)m \(sec)s" : "\(min)分\(sec)秒"
-        }
+    func seconds(at fraction: CGFloat) -> Int {
+        let steps = (min(1, max(0, fraction)) * CGFloat(span) / CGFloat(step)).rounded()
+        return min(range.upperBound, range.lowerBound + Int(steps) * step)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // 标题行 - 增强视觉层次
-            HStack(spacing: 8) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(isDarkMode ? .white.opacity(0.7) : .primary)
-
+        VStack(spacing: 2) {
+            HStack(spacing: 6) {
+                Text(title).font(.system(size: 13, weight: .medium))
                 Spacer()
-
-                // 数值显示卡片
-                Text(displayValue)
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                Text(L10n.duration(shown))
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [accentColor, accentColor.opacity(0.8)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                    )
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10).frame(height: 24)
+                    .background(tint.gradient, in: Capsule())
+                    .accessibilityHidden(true)
+                Stepper(title, value: $value, in: range, step: step)
+                    .labelsHidden().accessibilityValue(L10n.duration(value))
             }
-
-            // 自定义滑块 - 更美观的设计
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    // 背景轨道
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(isDarkMode ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
-                        .frame(height: 8)
-
-                    // 刻度标记 - 4个均匀分布的浅色刻度
-                    ForEach(1..<4, id: \.self) { index in
-                        Rectangle()
-                            .fill(isDarkMode ? Color.white.opacity(0.15) : Color.black.opacity(0.1))
-                            .frame(width: 1, height: 12)
-                            .offset(x: geometry.size.width * CGFloat(index) / 4 - 0.5)
-                    }
-
-                    // 已选区域 - 颜色随数值加深
-                    let progress = Double(value - range.lowerBound) / Double(range.upperBound - range.lowerBound)
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(
-                            LinearGradient(
-                                colors: sliderGradientColors(for: progress),
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: geometry.size.width * progress, height: 8)
-
-                    // 滑块指示器
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: 18, height: 18)
-                        .overlay(
-                            Circle()
-                                .fill(accentColor)
-                                .frame(width: 12, height: 12)
-                        )
-                        .shadow(color: accentColor.opacity(0.3), radius: 4, x: 0, y: 2)
-                        .offset(x: geometry.size.width * progress - 9)
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { gesture in
-                                    guard geometry.size.width > 0 else { return }
-                                    let location = max(0, min(1, gesture.location.x / geometry.size.width))
-                                    let newValue = range.lowerBound + Int(location * Double(range.upperBound - range.lowerBound))
-                                    let stepped = round(Double(newValue) / Double(step)) * Double(step)
-                                    // clamp 到 range，避免 round 后落在 lowerBound 之下或 upperBound 之上
-                                    value = min(range.upperBound, max(range.lowerBound, Int(stepped)))
-                                }
-                        )
-                }
-                // 支持点击整个轨道区域
-                .contentShape(Rectangle())
-                .onTapGesture { location in
-                    guard geometry.size.width > 0 else { return }
-                    let tapLocation = location.x / geometry.size.width
-                    let clampedLocation = max(0, min(1, tapLocation))
-                    let newValue = range.lowerBound + Int(clampedLocation * Double(range.upperBound - range.lowerBound))
-                    let stepped = round(Double(newValue) / Double(step)) * Double(step)
-                    value = min(range.upperBound, max(range.lowerBound, Int(stepped)))
-                }
+            // The thumb already indicates focus. Keep Tab and arrow keys without the system outline.
+            if #available(macOS 14.0, *) {
+                track.focusEffectDisabled()
+            } else {
+                track
             }
-            .frame(height: 18)
-
-            // 范围标签
             HStack {
-                Text(formatBound(range.lowerBound))
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(isDarkMode ? .white.opacity(0.4) : .secondary)
-
+                Text(L10n.duration(range.lowerBound))
                 Spacer()
+                Text(L10n.duration(range.upperBound))
+            }
+            .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+        }
+    }
 
-                Text(formatBound(range.upperBound))
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(isDarkMode ? .white.opacity(0.4) : .secondary)
+    private var track: some View {
+        GeometryReader { geo in
+            let width = max(1, geo.size.width - 18)
+            let progress = CGFloat(shown - range.lowerBound) / CGFloat(span)
+            let filled = progress * width
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.secondary.opacity(0.15))
+                    .frame(height: 8)
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(LinearGradient(
+                            colors: [tint.opacity(0.4), tint.opacity(0.65 + 0.35 * progress)],
+                            startPoint: .leading, endPoint: .trailing
+                        )).frame(width: 9 + filled)
+                    }
+                ForEach(1..<4, id: \.self) { mark in
+                    Rectangle().fill(Color.primary.opacity(0.14)).frame(width: 1, height: 13)
+                        .offset(x: 9 + width * CGFloat(mark) / 4)
+                }
+                Circle().fill(tint)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                    .frame(width: 18, height: 18)
+                    .scaleEffect(focused ? 1.2 : 1)
+                    .shadow(color: tint.opacity(0.32), radius: 3, y: 1)
+                    .offset(x: filled)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { preview = seconds(at: ($0.location.x - 9) / width) }
+                .onEnded {
+                    value = seconds(at: ($0.location.x - 9) / width)
+                    preview = nil
+                })
+        }
+        .frame(height: 26)
+        .focusable()
+        .focused($focused)
+        .onMoveCommand { direction in
+            switch direction {
+            case .left, .down: value = max(range.lowerBound, value - step)
+            case .right, .up: value = min(range.upperBound, value + step)
+            default: break
             }
         }
-    }
-
-    private func formatBound(_ seconds: Int) -> String {
-        let lang = LanguageManager.shared.resolvedCode
-        let isEnglish = lang == "en"
-
-        if seconds < 60 {
-            return isEnglish ? "\(seconds)s" : "\(seconds)秒"
-        } else if seconds % 60 == 0 {
-            return isEnglish ? "\(seconds / 60) min" : "\(seconds / 60)分钟"
-        } else {
-            return isEnglish ? "\(seconds)s" : "\(seconds)秒"
+        .accessibilityRepresentation {
+            Slider(value: Binding(get: { Double(shown) }, set: { value = Int($0) }),
+                   in: Double(range.lowerBound)...Double(range.upperBound), step: Double(step)) {
+                Text(title)
+            }
+            .accessibilityValue(L10n.duration(shown))
         }
-    }
-
-    /// 滑块渐变色 - 数值越大颜色越深
-    private func sliderGradientColors(for progress: Double) -> [Color] {
-        // 进度越大，颜色越深，但不夸张
-        let intensity = 0.4 + progress * 0.45  // 0.4 ~ 0.85
-        return [accentColor.opacity(intensity * 0.7), accentColor.opacity(intensity)]
     }
 }

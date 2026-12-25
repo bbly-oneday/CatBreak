@@ -2,142 +2,127 @@ import SwiftUI
 
 struct CatOverlayView: View {
     @ObservedObject var state: BreakOverlayState
-    @ObservedObject var languageManager = LanguageManager.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showPrompt = true
 
-    private var fixedOverlayOpacity: Double {
-        isDarkMode ? 0.8 : 0.75
-    }
-
-    private var isDarkMode: Bool {
-        NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-    }
-
-    private var isLastTenSeconds: Bool {
-        state.remainingSeconds <= 10 && state.remainingSeconds > 0
-    }
-
-    private static let cachedBackgroundImage: NSImage? = {
-        if let path = Bundle.main.path(forResource: "catbreak", ofType: "jpg") {
-            return NSImage(contentsOfFile: path)
-        }
-        return nil
+    private static let backgroundImage: NSImage? = {
+        guard let url = L10n.resources.url(forResource: "catbreak", withExtension: "jpg") else { return nil }
+        return NSImage(contentsOf: url)
     }()
+
+    private var closingText: String {
+        if state.initialSeconds < 60 || state.isPreview {
+            return String(format: L10n.tr("break.seconds"), L10n.duration(state.remainingSeconds))
+        }
+        return String(format: L10n.tr("break.until"), L10n.endTime(state.endTime))
+    }
+
+    @ViewBuilder private var message: some View {
+        switch state.content {
+        case .quote(let text):
+            QuoteView(text: text, settings: state.settings, toggle: state.toggleFavorite)
+        case .guide(let prompt):
+            Text(prompt)
+                .font(.system(size: 32, weight: .medium, design: .rounded))
+                .multilineTextAlignment(.center)
+                .opacity(showPrompt ? 1 : 0)
+                .accessibilityHidden(!showPrompt)
+        case .quiet:
+            EmptyView()
+        }
+    }
 
     var body: some View {
         ZStack {
-            if let nsImage = Self.cachedBackgroundImage {
-                Image(nsImage: nsImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .ignoresSafeArea()
-            } else {
-                LinearGradient(
-                    gradient: Gradient(colors: isDarkMode ? [
-                        Color(red: 0.02, green: 0.02, blue: 0.05),
-                        Color(red: 0.04, green: 0.04, blue: 0.08),
-                        Color(red: 0.03, green: 0.05, blue: 0.07)
-                    ] : [
-                        Color(red: 0.05, green: 0.08, blue: 0.18),
-                        Color(red: 0.08, green: 0.12, blue: 0.25),
-                        Color(red: 0.06, green: 0.15, blue: 0.22)
-                    ]),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-            }
-
-            Color.black
-                .opacity(fixedOverlayOpacity)
-                .ignoresSafeArea()
-
-            Circle()
-                .fill(
-                    RadialGradient(
-                        gradient: Gradient(colors: [
-                            Color.white.opacity(0.04),
-                            Color.clear
-                        ]),
-                        center: .center,
-                        startRadius: 100,
-                        endRadius: 500
-                    )
-                )
-                .frame(width: 600, height: 600)
-                .offset(x: -60, y: -200)
-
-            VStack(spacing: 20) {
-                Spacer()
-
-                if state.breakCount > 1 {
-                    Text(String(format: L10n.tr("break.nth_time"), state.breakCount))
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white.opacity(0.6))
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 7)
-                        .background(
-                            Capsule()
-                                .fill(Color.white.opacity(0.08))
-                                .overlay(
-                                    Capsule()
-                                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                                )
-                        )
+            if let image = Self.backgroundImage {
+                GeometryReader { geometry in
+                    Image(nsImage: image).resizable().scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped().accessibilityHidden(true)
                 }
-
-                Image(systemName: "cat.fill")
-                    .font(.system(size: 48))
-                    .foregroundColor(.white.opacity(0.7))
-
-                Text("「\(state.quote)」")
-                    .font(.system(size: 20, weight: .medium, design: .serif))
-                    .italic()
-                    .foregroundColor(.white.opacity(0.65))
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(6)
-                    .padding(.horizontal, 48)
-
-                Text(isLastTenSeconds ? L10n.tr("break.ending_soon") : L10n.tr("break.title"))
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
-                    .foregroundColor(isLastTenSeconds ? .yellow.opacity(0.9) : .white.opacity(0.8))
-
-                Spacer()
-
-                VStack(spacing: 8) {
-                    Text(L10n.tr("break.countdown"))
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundColor(isLastTenSeconds ? .yellow.opacity(0.6) : .white.opacity(0.4))
-
-                    Text(formatTime(state.remainingSeconds))
-                        .font(.system(size: 48, weight: .bold, design: .monospaced))
-                        .foregroundColor(isLastTenSeconds ? .yellow : .white.opacity(0.7))
-                        .padding(.horizontal, 36)
-                        .padding(.vertical, 10)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18)
-                                .fill(isLastTenSeconds ? Color.yellow.opacity(0.15) : Color.white.opacity(0.06))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 18)
-                                        .stroke(isLastTenSeconds ? Color.yellow.opacity(0.4) : Color.white.opacity(0.1), lineWidth: 1)
-                                )
-                        )
-                }
-
-                Spacer()
-
-                Text(isLastTenSeconds ? L10n.tr("break.ending_hint") : L10n.tr("break.hint"))
-                    .font(.system(size: 16, weight: .medium, design: .rounded))
-                    .foregroundColor(isLastTenSeconds ? .yellow.opacity(0.5) : .white.opacity(0.35))
-                    .padding(.bottom, 30)
             }
-            .padding(44)
+            Color.black.opacity(0.62)
+            VStack(spacing: 12) {
+                VStack(spacing: 18) {
+                    if state.isPreview { Text(L10n.tr("break.preview")).font(.title3) }
+                    message
+                    Text(closingText).font(.title2.monospacedDigit())
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: 780, maxHeight: .infinity)
+                .padding(.horizontal, 16)
+                if state.confirmingReturn {
+                    Text(L10n.tr("break.confirm")).foregroundStyle(.white).font(.headline)
+                    HStack {
+                        Button(L10n.tr("break.stay")) { state.confirmingReturn = false }
+                            .keyboardShortcut(.defaultAction)
+                        Button(L10n.tr("break.return"), action: state.onReturn)
+                    }.controlSize(.large)
+                } else {
+                    Button(L10n.tr(state.isPreview ? "break.dismiss" : "break.emergency")) {
+                        state.requestReturn()
+                    }.controlSize(.large)
+                }
+            }.padding(28).environment(\.colorScheme, .dark)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black)
+        .ignoresSafeArea()
+        .task {
+            guard state.shouldFade else { return }
+            do { try await Task.sleep(nanoseconds: 8_000_000_000) } catch { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 1)) { showPrompt = false }
+        }
+    }
+}
+
+private struct QuoteView: View {
+    let text: String
+    @ObservedObject var settings: SettingsStore
+    let toggle: () -> Void
+
+    private var saved: Bool { settings.favoriteQuotes.contains(text) }
+
+    private var fullText: some View {
+        let length = text.count
+        let quote = QuoteText(text)
+        return VStack(alignment: length > 80 ? .trailing : .center, spacing: 14) {
+            Text(verbatim: quote.body)
+                .font(.system(size: 20, weight: .medium, design: .serif))
+                .lineSpacing(6)
+                .multilineTextAlignment(length > 80 ? .leading : .center)
+            if let credit = quote.credit {
+                Text(verbatim: credit)
+                    .font(.system(size: 18, design: .serif))
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+        .padding(.horizontal, 14)
     }
 
-    private func formatTime(_ seconds: Int) -> String {
-        let minutes = seconds / 60
-        let secs = seconds % 60
-        return String(format: "%02d:%02d", minutes, secs)
+    var body: some View {
+        VStack(spacing: 18) {
+            ViewThatFits(in: .vertical) {
+                fullText
+                VStack(spacing: 8) {
+                    ScrollView { fullText }
+                    Label(L10n.tr("quote.scroll"), systemImage: "arrow.up.arrow.down")
+                        .font(.callout).foregroundStyle(.white.opacity(0.85))
+                }
+            }
+            Button(action: toggle) {
+                Label(L10n.tr(saved ? "quote.saved" : "quote.save"),
+                      systemImage: saved ? "heart.fill" : "heart")
+                    .font(.headline)
+                    .foregroundStyle(saved ? Color.orange : .white)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(.black.opacity(0.35), in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(L10n.tr(saved ? "quote.remove" : "quote.save"))
+            .accessibilityLabel(L10n.tr(saved ? "quote.remove" : "quote.save"))
+        }
     }
 }

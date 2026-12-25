@@ -18,37 +18,39 @@
 
 ---
 
-## ✨ Key Features
+**[Download CatBreak v3.1.0](https://github.com/bbly-oneday/CatBreak/releases/tag/v3.1.0)** · macOS 13 or later · Apple silicon / Intel
 
-- 🔒 **Enforced Breaks** - Fullscreen overlay that cannot be skipped, truly interrupting continuous screen time
-- 🧠 **Smart Detection** - Detects meetings/calls and automatically defers breaks to avoid disrupting work
-- 🐱 **Cat Companion** - Cat theme + inspirational quotes to make breaks enjoyable
-- 🌍 **Multi-Language** - Supports Chinese and English interfaces, switch anytime without restart
-- 🎨 **Beautiful UI** - Modern design, adapts to dark/light mode
-- 📊 **Smart Progress Bar** - Color deepens with progress, intuitive visual feedback
-- ⏱️ **10-Second Warning** - Yellow countdown reminder when break is ending
-- 🎯 **Zero Disturbance** - Lives in menu bar, no Dock icon, one-click operation
+## Getting started
 
----
+Open the menu bar cat, preview the full-screen break for 10 seconds, then choose **Start timer**. Escape ends a preview. Previews never mute audio or count as a break. Notifications are optional; declining them does not disable breaks.
 
-## 📸 Screenshots
+- The main panel shows time until the next break. **Take a break** starts early. A completed break waits for new input before starting a fresh cycle.
+- On the main panel, drag the blue slider for work (1–120 minutes) or the mint slider for breaks (10 seconds to 20 minutes). Release to save, or use the arrows for small changes. Edits during a cycle apply to the next one.
+- Open Settings from the panel or right-click the cat to choose a preset. The default is 60 minutes of work and a 5-minute break.
+- The reminder covers the final 10% of the interval, up to 5 minutes. Optionally allow one 2-minute delay per cycle, off by default.
+- When enabled, microphone protection checks input device activity, not audio content. Use 30-minute presentation protection for screen sharing without a microphone. End it early from the panel. Microphone protection ends after two consecutive idle checks. If a break is due or less than a minute away, you have a minute to save your work.
+- A call during a break preserves the remaining time. For emergencies, press Escape or choose **Emergency return** and confirm. The remaining break resumes after a minute.
+- Outside protection, 3 minutes without input pauses the clock and 10 minutes since last input resets it. When due after at least a minute without input, breaks wait for your return. System or display sleep long enough to cover a break resets the cycle.
 
-### Main Panel
+### Quotes and favorites
+
+- Random quotes in the interface language are the default. Breaks of up to 30 seconds use short quotes. Breaks under 3 minutes also include medium-length quotes. Longer breaks draw from the full selection, including long passages. Scroll to read longer text. Previews use your configured break length to choose a quote.
+- Select the heart below a quote to save it or select it again to remove it. Open the menu bar cat → **Favorites** to read, select text or remove a quote. Both languages are saved locally, newest first.
+- In **Settings → Break content**, choose **Random quotes**, **Break prompts** or **Quiet mode**. Quiet mode keeps the timer and exit controls visible. Existing quiet mode preferences are respected.
+
+## Build and test
+
+Run `xcodegen generate`, then `swift test` and `xcodebuild -project CatBreak.xcodeproj -scheme CatBreak -configuration Release build`.
+
+## 📸 CatBreak v3.1.0
 
 <p align="center">
-  <img src="image/EN1.jpg" alt="Main Panel" width="400">
+  <img src="image/en-home.png" alt="Countdown and interval controls" width="320">
+  <img src="image/en-settings.png" alt="Quick schedules and break settings" width="320">
 </p>
 
-### Settings Panel
-
 <p align="center">
-  <img src="image/EN2.jpg" alt="Settings Panel" width="400">
-</p>
-
-### Break Overlay
-
-<p align="center">
-  <img src="image/EN3.jpg" alt="Break Overlay" width="600">
+  <img src="image/en-break.png" alt="Read and save a quote during a break" width="644">
 </p>
 
 ---
@@ -57,120 +59,14 @@
 
 ### Download & Install
 
-1. Download the latest `CatBreak-vX.X.dmg` from [Releases](https://github.com/bbly-oneday/CatBreak/releases)
-2. Open the DMG file, drag `CatBreak.app` to Applications folder
-3. On first run, you may need to allow it in "System Preferences → Security & Privacy"
+1. Download the DMG from the [latest release](https://github.com/bbly-oneday/CatBreak/releases/latest) and check its SHA-256 against the release notes.
+2. Quit the previous version. Open the DMG, drag `CatBreak.app` into Applications, replace the old copy and open the new one.
+3. This build is ad hoc signed and not notarized by Apple. If macOS cannot verify the developer, check the source and see [Apple’s guidance](https://support.apple.com/en-us/102445). Stop if macOS reports damage or a threat.
 
 ### System Requirements
 
 - macOS 13.0 (Ventura) or later
 - Supports Intel + Apple Silicon (Universal Binary)
-
----
-
-## 📖 How It Works
-
-### Usage Timer State Machine
-
-```
-                  User Active
-  ┌─────────┐  ───────>  ┌────────────┐  Limit Reached  ┌──────────┐
-  │  idle   │            │ monitoring  │ ─────────────> │ breaking │
-  │  Idle   │ <───────  │ Monitoring  │                │ Breaking │
-  └─────────┘  Away>10m  └────────────┘                └──────────┘
-                      ↑        │                             │
-                      │ Away>3m│                             │ Countdown
-                      │        ↓                             ↓ Complete
-                      └── ┌──────────┐                ┌──────────┐
-                          │  paused   │                │  idle    │
-                          │  Paused   │                │  Idle    │
-                          └──────────┘                └──────────┘
-```
-
-- **idle**: Waiting for user activity, not counting
-- **monitoring**: Ticking every second, accumulating usage time
-- **paused**: No input for 3+ minutes, timer paused
-- **breaking**: Fullscreen overlay displayed, countdown break duration
-
-### Idle Detection Rules
-
-| Rule | Threshold | Behavior |
-|------|-----------|----------|
-| Enter Pause | No mouse/keyboard input > 3 minutes | Timer paused |
-| Resume | Input detected within 10 minutes away | Continue from paused time |
-| Reset | Away > 10 minutes | Usage time reset to zero |
-
-### Smart Meeting/Call Detection
-
-7 apps pre-configured by default:
-
-| App | Bundle ID |
-|------|-----------|
-| Tencent Meeting | com.tencent.meeting |
-| Zoom | us.zoom.xos |
-| Microsoft Teams | com.microsoft.teams |
-| Chrome | com.google.Chrome |
-| FaceTime | com.apple.FaceTime |
-| QQ | com.tencent.MacQQ |
-| WeChat | com.tencent.xinWeChat |
-
-When meeting/call detected:
-- Automatically defer break (up to 10 minutes)
-- Monitoring card shows "Deferred" status
-- Force break after 10 minutes
-
-### 10-Second Warning
-
-When break is ending (10 seconds remaining):
-- Countdown numbers turn yellow
-- Title changes to "Ending Soon"
-- Bottom hint: "Break ending soon, prepare to continue"
-- Gentle reminder with natural color scheme
-
----
-
-## ⚙️ Settings
-
-| Setting | Description | Default |
-|--------|-------------|---------|
-| Usage Limit | Time limit before break (1-120 minutes) | 60 minutes |
-| Break Duration | Duration of each break (10 seconds - 20 minutes) | 5 minutes |
-| Language | Interface language (中文/English) | 中文 |
-| Auto-hide Delay | Window auto-hide time (5-60 seconds) | 10 seconds |
-| Mute on Break | Automatically mute when break starts | Off |
-| Launch at Login | Automatically start on login | Off |
-
-### Progress Bar Interaction
-
-- **Click to Position**: Click anywhere on the progress bar to jump directly
-- **Drag to Adjust**: Drag the slider for precise adjustment
-- **Tick Marks**: 4 evenly distributed marks for quick positioning
-- **Color Gradient**: Color deepens as value increases (natural color scheme)
-
----
-
-## 🎨 UI Features
-
-### Modern Design
-
-- **Rounded Window**: 12px corner radius, matches macOS design language
-- **Status Badge**: Rounded capsule + outer glow, status at a glance
-- **Gradient Progress Bar**: Color deepens with progress, intuitive visual feedback
-- **Gradient Button**: Quit button with gradient red, eye-catching and beautiful
-- **Window Positioning**: Snaps to bottom of menu bar, centered on icon
-
-### Dark/Light Mode
-
-- Automatically adapts to system appearance
-- Tailored color scheme for each component
-- Dark mode: Dark background + orange accent
-- Light mode: Light background + blue accent
-
-### Multi-Language Support
-
-- Supports Chinese and English interfaces
-- Language switch takes effect immediately, no restart needed
-- Quotes automatically load in corresponding language
 
 ---
 
@@ -195,6 +91,14 @@ When break is ending (10 seconds remaining):
 ---
 
 ## 📝 Changelog
+
+### v3.1.0 · 2026-12-25
+
+- Random quotes are the default again. Long passages scroll, and the text is back to 20 pt. Save quotes during a break or preview and open Favorites to read them later.
+- Preview a break for 10 seconds, choose a preset, or switch to break prompts or quiet mode. Interval changes apply to the next cycle.
+- Use 30-minute presentation protection or confirm an emergency return. If a call interrupts a break, only the remaining time is due.
+- Fixed menu bar icon movement, panel misalignment and the blank About page. On macOS 14 and later, the focused slider no longer has a blue outline. Arrow keys still work.
+- Click outside the panel or press Escape to close it. The previous auto-hide delay no longer applies.
 
 ### v3.0.0
 
